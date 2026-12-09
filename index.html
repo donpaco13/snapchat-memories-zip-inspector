@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snapchat Memories JSON Inspector</title>
+  <style>
+    :root {
+      --bg: #f8f8f6;
+      --card: #ffffff;
+      --ink: #171717;
+      --muted: #525252;
+      --border: #e5e5e0;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --photo: #2563eb;
+      --video: #d97706;
+      --warn-bg: #fefce8;
+      --warn-border: #fde047;
+      --warn-ink: #713f12;
+      --ok-bg: #f0fdf4;
+      --ok-ink: #166534;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-ink: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3.5rem;
+    }
+    header h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      max-width: 66ch;
+    }
+    .dropzone {
+      border: 2px dashed #c7c7bf;
+      border-radius: 12px;
+      background: var(--card);
+      padding: 2.25rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 0.35rem;
+    }
+    .dropzone span {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .dropzone input[type="file"] {
+      display: none;
+    }
+    .btn-row {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    button {
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    button:hover { opacity: 0.9; }
+    .error {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-ink);
+      font-size: 0.95rem;
+    }
+    .hidden { display: none; }
+    .section {
+      margin-top: 1.75rem;
+    }
+    .section h2 {
+      font-size: 1.15rem;
+      margin: 0 0 0.75rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.75rem;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+    }
+    .stat .label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .stat .value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .stat .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+    .notice {
+      margin-top: 0.9rem;
+      padding: 0.9rem 1rem;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+      font-size: 0.92rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 0.6rem 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #fafaf8;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    td.num, th.num { text-align: right; }
+    tr:last-child td { border-bottom: none; }
+    .bar-cell { width: 32%; min-width: 110px; }
+    .bar-track {
+      height: 10px;
+      background: #eeeeea;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-photo { background: var(--photo); height: 100%; }
+    .bar-video { background: var(--video); height: 100%; }
+    .pill {
+      display: inline-block;
+      font-size: 0.76rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill.older { background: var(--warn-bg); color: var(--warn-ink); }
+    .pill.recent { background: var(--ok-bg); color: var(--ok-ink); }
+    .legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .meta-line {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Snapchat Memories JSON Inspector</h1>
+      <p>
+        Drop your <code>memories_history.json</code> file from a Snapchat My Data export to count
+        photos, videos, GPS coordinates, year-by-year totals, and Memories older than one year on
+        January 1, 2027. Everything runs locally in your browser with zero network requests.
+      </p>
+    </header>
+
+    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Select or drop memories_history.json">
+      <strong>Drop memories_history.json here</strong>
+      <span>Found inside the <code>json/</code> folder of the first ZIP of your Snapchat My Data export.</span>
+      <div class="btn-row">
+        <button type="button" class="primary" id="pick-btn">Choose JSON file</button>
+      </div>
+      <input type="file" id="file-input" accept=".json,application/json">
+    </div>
+
+    <div id="error" class="error hidden" role="alert"></div>
+
+    <div id="results" class="hidden">
+      <div class="section">
+        <div class="actions">
+          <div class="meta-line" id="file-meta"></div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" id="copy-json-btn">Copy JSON summary</button>
+            <button type="button" id="download-json-btn">Download summary</button>
+          </div>
+        </div>
+        <div class="grid" id="summary-grid"></div>
+      </div>
+
+      <div class="section">
+        <h2>January 2027 Archiving Estimate</h2>
+        <div class="grid" id="archive-grid"></div>
+        <div class="notice">
+          Snapchat states that starting in January 2027, Memories more than one year old outside your
+          oldest 5 GB will be archived. Because <code>memories_history.json</code> does not contain
+          file sizes, the count above shows every dated Memory captured before
+          <strong>2026-01-01 00:00:00 UTC</strong>.
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Year-by-Year Breakdown (UTC)</h2>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--photo)"></i>Photos</span>
+          <span><i class="swatch" style="background:var(--video)"></i>Videos</span>
+        </div>
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="num">Total</th>
+                <th class="num">Photos</th>
+                <th class="num">Videos</th>
+                <th class="bar-cell">Distribution</th>
+                <th>Jan 2027 status</th>
+              </tr>
+            </thead>
+            <tbody id="year-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>
+        Open-source MIT tool by François. Inspects <code>memories_history.json</code> locally with no
+        uploads and no external requests.
+      </p>
+      <p>
+        Need to restore EXIF dates and GPS coordinates, burn back captions and stickers, or rejoin
+        10-second split videos? <a href="https://getmemoriesout.com" rel="noopener">GetMemoriesOut</a>
+        runs 100% locally in your browser on iPhone, Android, or computer with no Snapchat login
+        (Free trial on 500 Memories).
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DATE_RE = /^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\s*UTC)?\s*$/;
+      const LOCATION_RE = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/;
+      const ARCHIVE_CUTOFF_MS = Date.UTC(2026, 0, 1, 0, 0, 0);
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("file-input");
+      const pickBtn = document.getElementById("pick-btn");
+      const errorBox = document.getElementById("error");
+      const resultsBox = document.getElementById("results");
+      const fileMeta = document.getElementById("file-meta");
+      const summaryGrid = document.getElementById("summary-grid");
+      const archiveGrid = document.getElementById("archive-grid");
+      const yearRows = document.getElementById("year-rows");
+      const copyJsonBtn = document.getElementById("copy-json-btn");
+      const downloadJsonBtn = document.getElementById("download-json-btn");
+
+      let lastSummary = null;
+
+      function parseDateUtc(value) {
+        if (typeof value !== "string") return null;
+        const m = DATE_RE.exec(value);
+        if (!m) return null;
+        const [year, month, day, hour, min, sec] = m.slice(1).map(Number);
+        const ms = Date.UTC(year, month - 1, day, hour, min, sec);
+        const check = new Date(ms);
+        const exact =
+          check.getUTCFullYear() === year &&
+          check.getUTCMonth() === month - 1 &&
+          check.getUTCDate() === day &&
+          check.getUTCHours() === hour &&
+          check.getUTCMinutes() === min &&
+          check.getUTCSeconds() === sec;
+        return exact ? ms : null;
+      }
+
+      function parseLocation(value) {
+        if (typeof value !== "string") return null;
+        const tail = value.includes(":") ? value.slice(value.indexOf(":") + 1) : value;
+        const m = LOCATION_RE.exec(tail);
+        if (!m) return null;
+        const lat = Number(m[1]);
+        const lon = Number(m[2]);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        if (lat === 0 && lon === 0) return null;
+        if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+        return { lat, lon };
+      }
+
+      function parseKind(value) {
+        return typeof value === "string" && value.trim().toLowerCase() === "video"
+          ? "video"
+          : "photo";
+      }
+
+      function formatUtc(ms) {
+        if (ms === null) return "n/a";
+        const d = new Date(ms);
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+          d.getUTCFullYear() + "-" +
+          pad(d.getUTCMonth() + 1) + "-" +
+          pad(d.getUTCDate()) + " " +
+          pad(d.getUTCHours()) + ":" +
+          pad(d.getUTCMinutes()) + ":" +
+          pad(d.getUTCSeconds()) + " UTC"
+        );
+      }
+
+      function analyzeText(text) {
+        let root;
+        try {
+          root = JSON.parse(text.replace(/^\uFEFF/, ""));
+        } catch (err) {
+          throw new Error("This file is not valid JSON: " + err.message);
+        }
+
+        let lines = null;
+        if (Array.isArray(root)) {
+          lines = root;
+        } else if (root && typeof root === "object" && Array.isArray(root["Saved Media"])) {
+          lines = root["Saved Media"];
+        }
+        if (!lines) {
+          throw new Error(
+            "Expected a Snapchat memories_history.json object with a 'Saved Media' array."
+          );
+        }
+
+        let photos = 0;
+        let videos = 0;
+        let withGps = 0;
+        let undated = 0;
+        let olderThan1y = 0;
+        let withinLastYear = 0;
+        let oldest = null;
+        let newest = null;
+        const byYear = new Map();
+
+        for (const item of lines) {
+          const obj = item && typeof item === "object" ? item : {};
+          const kind = parseKind(obj["Media Type"]);
+          const dateMs = parseDateUtc(obj["Date"]);
+          const loc = parseLocation(obj["Location"]);
+
+          if (kind === "video") videos++;
+          else photos++;
+
+          if (loc) withGps++;
+
+          if (dateMs === null) {
+            undated++;
+            continue;
+          }
+
+          if (oldest === null || dateMs < oldest) oldest = dateMs;
+          if (newest === null || dateMs > newest) newest = dateMs;
+
+          if (dateMs < ARCHIVE_CUTOFF_MS) olderThan1y++;
+          else withinLastYear++;
+
+          const year = new Date(dateMs).getUTCFullYear();
+          let bucket = byYear.get(year);
+          if (!bucket) {
+            bucket = {
+              year,
+              photos: 0,
+              videos: 0,
+              total: 0,
+              fully_older_than_1y: Date.UTC(year + 1, 0, 1) <= ARCHIVE_CUTOFF_MS,
+            };
+            byYear.set(year, bucket);
+          }
+          if (kind === "video") bucket.videos++;
+          else bucket.photos++;
+          bucket.total++;
+        }
+
+        const years = Array.from(byYear.values()).sort((a, b) => a.year - b.year);
+
+        return {
+          total: lines.length,
+          photos,
+          videos,
+          with_gps: withGps,
+          without_gps: lines.length - withGps,
+          undated,
+          oldest_utc: formatUtc(oldest),
+          newest_utc: formatUtc(newest),
+          archive_start_utc: "2027-01-01",
+          archive_cutoff_utc: "2026-01-01",
+          older_than_1y_candidates: olderThan1y,
+          within_last_year: withinLastYear,
+          years,
+        };
+      }
+
+      function pct(part, total) {
+        return total > 0 ? ((part / total) * 100).toFixed(1) + "%" : "0.0%";
+      }
+
+      function num(n) {
+        return n.toLocaleString("en-US");
+      }
+
+      function statCard(label, value, sub) {
+        const div = document.createElement("div");
+        div.className = "stat";
+        const l = document.createElement("div");
+        l.className = "label";
+        l.textContent = label;
+        const v = document.createElement("div");
+        v.className = "value";
+        v.textContent = value;
+        div.appendChild(l);
+        div.appendChild(v);
+        if (sub) {
+          const s = document.createElement("div");
+          s.className = "sub";
+          s.textContent = sub;
+          div.appendChild(s);
+        }
+        return div;
+      }
+
+      function render(summary, fileName) {
+        lastSummary = summary;
+        errorBox.classList.add("hidden");
+        resultsBox.classList.remove("hidden");
+
+        fileMeta.textContent = "Loaded " + fileName + " locally in memory.";
+
+        summaryGrid.innerHTML = "";
+        summaryGrid.appendChild(statCard("Total Memories", num(summary.total), summary.undated ? num(summary.undated) + " with unreadable date" : "All entries dated"));
+        summaryGrid.appendChild(statCard("Photos", num(summary.photos), pct(summary.photos, summary.total) + " of total"));
+        summaryGrid.appendChild(statCard("Videos", num(summary.videos), pct(summary.videos, summary.total) + " of total"));
+        summaryGrid.appendChild(statCard("With GPS location", num(summary.with_gps), pct(summary.with_gps, summary.total) + " with valid coords"));
+        summaryGrid.appendChild(statCard("Oldest Memory", summary.oldest_utc.slice(0, 10), summary.oldest_utc));
+        summaryGrid.appendChild(statCard("Newest Memory", summary.newest_utc.slice(0, 10), summary.newest_utc));
+
+        archiveGrid.innerHTML = "";
+        archiveGrid.appendChild(
+          statCard(
+            "Older than 1 year (pre-2026)",
+            num(summary.older_than_1y_candidates),
+            pct(summary.older_than_1y_candidates, summary.total) + " of total"
+          )
+        );
+        archiveGrid.appendChild(
+          statCard(
+            "Within last year (2026+)",
+            num(summary.within_last_year),
+            pct(summary.within_last_year, summary.total) + " of total"
+          )
+        );
+
+        yearRows.innerHTML = "";
+        const maxYearTotal = summary.years.reduce((m, y) => Math.max(m, y.total), 1);
+
+        for (const row of summary.years) {
+          const tr = document.createElement("tr");
+
+          const tdYear = document.createElement("td");
+          tdYear.textContent = String(row.year);
+          tr.appendChild(tdYear);
+
+          const tdTotal = document.createElement("td");
+          tdTotal.className = "num";
+          tdTotal.textContent = num(row.total);
+          tr.appendChild(tdTotal);
+
+          const tdPhotos = document.createElement("td");
+          tdPhotos.className = "num";
+          tdPhotos.textContent = num(row.photos);
+          tr.appendChild(tdPhotos);
+
+          const tdVideos = document.createElement("td");
+          tdVideos.className = "num";
+          tdVideos.textContent = num(row.videos);
+          tr.appendChild(tdVideos);
+
+          const tdBar = document.createElement("td");
+          tdBar.className = "bar-cell";
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const pBar = document.createElement("div");
+          pBar.className = "bar-photo";
+          pBar.style.width = ((row.photos / maxYearTotal) * 100).toFixed(2) + "%";
+          const vBar = document.createElement("div");
+          vBar.className = "bar-video";
+          vBar.style.width = ((row.videos / maxYearTotal) * 100).toFixed(2) + "%";
+          track.appendChild(pBar);
+          track.appendChild(vBar);
+          tdBar.appendChild(track);
+          tr.appendChild(tdBar);
+
+          const tdStatus = document.createElement("td");
+          const pill = document.createElement("span");
+          pill.className = "pill " + (row.fully_older_than_1y ? "older" : "recent");
+          pill.textContent = row.fully_older_than_1y ? "Older than 1 year" : "Within last year";
+          tdStatus.appendChild(pill);
+          tr.appendChild(tdStatus);
+
+          yearRows.appendChild(tr);
+        }
+      }
+
+      function showError(message) {
+        resultsBox.classList.add("hidden");
+        errorBox.textContent = message;
+        errorBox.classList.remove("hidden");
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const summary = analyzeText(String(reader.result || ""));
+            render(summary, file.name);
+          } catch (err) {
+            showError(err.message);
+          }
+        };
+        reader.onerror = function () {
+          showError("Could not read the selected file.");
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      pickBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        fileInput.click();
+      });
+      dropzone.addEventListener("click", function () {
+        fileInput.click();
+      });
+      dropzone.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files && fileInput.files[0]) {
+          handleFile(fileInput.files[0]);
+        }
+      });
+      dropzone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", function () {
+        dropzone.classList.remove("dragover");
+      });
+      dropzone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      copyJsonBtn.addEventListener("click", function () {
+        if (!lastSummary || !navigator.clipboard) return;
+        navigator.clipboard.writeText(JSON.stringify(lastSummary, null, 2)).then(function () {
+          const prev = copyJsonBtn.textContent;
+          copyJsonBtn.textContent = "Copied";
+          setTimeout(function () { copyJsonBtn.textContent = prev; }, 1500);
+        });
+      });
+
+      downloadJsonBtn.addEventListener("click", function () {
+        if (!lastSummary) return;
+        const blob = new Blob([JSON.stringify(lastSummary, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "memories-inspection-summary.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>
