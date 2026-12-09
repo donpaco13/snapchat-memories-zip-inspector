@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://getmemoriesout.com/schemas/snapchat-memories-history.schema.json",
+  "title": "Snapchat memories_history.json",
+  "description": "JSON Schema (Draft 2020-12) for json/memories_history.json inside a Snapchat My Data export archive. Each entry in the 'Saved Media' array describes one saved Memory with its UTC capture timestamp, media kind, optional GPS coordinates, and optional temporary download URLs.",
+  "type": "object",
+  "required": [
+    "Saved Media"
+  ],
+  "properties": {
+    "Saved Media": {
+      "type": "array",
+      "description": "Ordered list of saved Snapchat Memories included in the My Data export.",
+      "items": {
+        "$ref": "#/$defs/memoryRecord"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "memoryRecord": {
+      "type": "object",
+      "description": "Single Memory entry exported by Snapchat My Data.",
+      "required": [
+        "Date",
+        "Media Type"
+      ],
+      "properties": {
+        "Date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:\\s*UTC)?$",
+          "description": "Capture timestamp in UTC. Current exports append ' UTC' (for example '2026-01-17 19:30:32 UTC'); legacy exports omit the suffix (for example '2016-03-03 18:07:12').",
+          "examples": [
+            "2026-01-17 19:30:32 UTC",
+            "2016-03-03 18:07:12"
+          ]
+        },
+        "Media Type": {
+          "type": "string",
+          "enum": [
+            "Image",
+            "Video"
+          ],
+          "description": "Kind of Memory: 'Image' for a photo or 'Video' for a video.",
+          "examples": [
+            "Image",
+            "Video"
+          ]
+        },
+        "Location": {
+          "type": "string",
+          "pattern": "^(?:|Latitude,\\s*Longitude:\\s*-?\\d+(?:\\.\\d+)?,\\s*-?\\d+(?:\\.\\d+)?)$",
+          "description": "GPS coordinates formatted as 'Latitude, Longitude: <lat>, <lon>'. Snapchat writes 'Latitude, Longitude: 0.0, 0.0' or an empty string when no location was saved. Valid latitudes sit in [-90, 90] and longitudes in [-180, 180].",
+          "examples": [
+            "Latitude, Longitude: 48.8584, 2.2945",
+            "Latitude, Longitude: 0.0, 0.0",
+            ""
+          ]
+        },
+        "Download Link": {
+          "type": "string",
+          "pattern": "^(?:|https?://.+)$",
+          "description": "Temporary Snapchat download endpoint URL or empty string. Links expire over time; Snapchat Help does not publish a fixed expiration period.",
+          "examples": [
+            "https://app.snapchat.com/dmd/memories?uid=example",
+            ""
+          ]
+        },
+        "Media Download Url": {
+          "type": "string",
+          "pattern": "^(?:|https?://.+)$",
+          "description": "Temporary direct media download URL present in recent exports, or empty string. Links expire over time.",
+          "examples": [
+            "https://us-east1-aws.api.snapchat.com/dmd/mm?uid=example",
+            ""
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "examples": [
+    {
+      "Saved Media": [
+        {
+          "Date": "2026-01-17 19:30:32 UTC",
+          "Media Type": "Video",
+          "Location": "Latitude, Longitude: 48.8584, 2.2945",
+          "Download Link": "https://app.snapchat.com/dmd/memories?uid=example",
+          "Media Download Url": "https://us-east1-aws.api.snapchat.com/dmd/mm?uid=example"
+        },
+        {
+          "Date": "2016-03-03 18:07:12",
+          "Media Type": "Image",
+          "Location": "Latitude, Longitude: 0.0, 0.0",
+          "Download Link": ""
+        }
+      ]
+    }
+  ]
+}
