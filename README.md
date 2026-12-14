@@ -52,7 +52,7 @@ python3 inspect.py path/to/memories_history.json --cutoff 2027-01-01
 
 Snapchat puts `memories_history.json` in the `json/` folder of the first ZIP archive only. Since 2026, filenames inside `memories/` no longer carry a direct ID linking them to a row in `memories_history.json`; the ZIP entry timestamp (2-second DOS resolution) is the only link between a media file and its JSON entry.
 
-The January 2027 archiving figure reported from JSON alone counts every Memory older than one year on January 1, 2027. Snapchat's policy leaves your oldest 5 GB unarchived, which depends on individual file sizes not stored in `memories_history.json`.
+The January 2027 archiving figure reported from JSON alone counts every Memory older than one year on January 1, 2027. Under the Snapchat storage policy, your oldest 5 GB stay unarchived, and that depends on file sizes that `memories_history.json` doesn't store.
 
 For a full field-by-field reference on the file format, see the [memories_history.json guide](https://getmemoriesout.com/en/guides/memories-history-json).
 
@@ -64,4 +64,6 @@ Licensed under the [MIT License](LICENSE). Copyright (c) 2026 François.
 
 ---
 
-Need to restore EXIF dates and GPS coordinates, merge separate caption and sticker overlays, or rejoin split 10-second videos? [GetMemoriesOut](https://getmemoriesout.com) repairs Snapchat exports 100% locally in your browser on iPhone, Android, or computer, with no Snapchat login and a Free trial on 500 Memories.
+Need to restore EXIF dates and GPS coordinates, merge separate caption and sticker overlays, or rejoin split 10-second videos? [GetMemoriesOut](https://getmemoriesout.com) does it in the browser on a computer, Android or iPhone, with no Snapchat login. Your photos and videos never leave your device. Free trial on 500 Memories.
+
+This inspector and GetMemoriesOut are not affiliated with Snap Inc.
